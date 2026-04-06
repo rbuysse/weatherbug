@@ -7,7 +7,7 @@ import rumps
 import requests
 import threading
 from typing import Optional, Tuple
-from datetime import datetime
+from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
@@ -30,6 +30,7 @@ class WeatherBugApp(rumps.App):
         self.longitude = None
         self.last_update = None
         self.weather_data = None
+        self.sunrise_sunset_data = None
         self.menu = [
             rumps.MenuItem("Fetching weather..."),
             None,  # Separator
@@ -184,6 +185,28 @@ class WeatherBugApp(rumps.App):
     def celsius_to_fahrenheit(self, celsius: float) -> float:
         """Convert Celsius to Fahrenheit."""
         return (celsius * 9/5) + 32
+    
+    def get_sunrise_sunset(self, lat: float, lon: float) -> Optional[dict]:
+        """Get sunrise and sunset times from sunrise-sunset.org API."""
+        url = 'https://api.sunrise-sunset.org/json'
+        params = {
+            'lat': lat,
+            'lng': lon,
+            'formatted': 0,  # Get ISO 8601 format
+            'date': 'today'
+        }
+        
+        try:
+            response = requests.get(url, params=params, timeout=10)
+            response.raise_for_status()
+            data = response.json()
+            
+            if data.get('status') == 'OK':
+                return data['results']
+            return None
+        except Exception as e:
+            print(f"Sunrise/sunset error: {e}")
+            return None
 
     def fetch_weather(self):
         """Fetch weather data from NOAA."""
@@ -195,6 +218,9 @@ class WeatherBugApp(rumps.App):
                 return
 
             self.latitude, self.longitude, self.location_name = geo_result
+
+            # Get sunrise/sunset data
+            self.sunrise_sunset_data = self.get_sunrise_sunset(self.latitude, self.longitude)
 
             # Get grid point
             grid_data = self.get_noaa_grid_point(self.latitude, self.longitude)
@@ -277,6 +303,21 @@ class WeatherBugApp(rumps.App):
             if wind_speed is not None and wind_direction is not None:
                 wind_mph = wind_speed * 2.237 if wind_speed else 0
                 menu_items.append(rumps.MenuItem(f"💨 {wind_mph:.1f} mph from {wind_direction}°", callback=noop))
+            
+            # Add sunrise/sunset if available
+            if self.sunrise_sunset_data:
+                try:
+                    sunrise_utc = datetime.fromisoformat(self.sunrise_sunset_data['sunrise'].replace('Z', '+00:00'))
+                    sunset_utc = datetime.fromisoformat(self.sunrise_sunset_data['sunset'].replace('Z', '+00:00'))
+                    
+                    # Convert to local time
+                    sunrise_local = sunrise_utc.astimezone()
+                    sunset_local = sunset_utc.astimezone()
+                    
+                    menu_items.append(rumps.MenuItem(f"🌅 Sunrise: {sunrise_local.strftime('%I:%M %p')}", callback=noop))
+                    menu_items.append(rumps.MenuItem(f"🌇 Sunset: {sunset_local.strftime('%I:%M %p')}", callback=noop))
+                except Exception as e:
+                    print(f"Error formatting sunrise/sunset: {e}")
 
             menu_items.append(None)  # Separator
             menu_items.append(rumps.MenuItem(f"📡 Station: {station_id}", callback=noop))

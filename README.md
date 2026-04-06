@@ -9,8 +9,8 @@ A beautiful macOS menubar app that displays current temperature and weather cond
 - ✨ **Live menubar temperature** - Current temp displayed right in your menubar
 - 🔄 **Auto-refresh** - Updates every 15 minutes automatically
 - 📍 **Easy location change** - Switch locations without restarting
-- ☁️ **Detailed weather info** - Humidity, conditions, wind speed, and more
-- 🔓 **No API key required** - Uses free NOAA weather data
+- ☁️ **Detailed weather info** - Humidity, conditions, wind speed, sunrise/sunset
+- 🔓 **No API key required** - Uses free NOAA and sunrise-sunset.org APIs
 - 🎯 **US locations only** - NOAA covers United States weather stations
 
 ---
@@ -81,6 +81,7 @@ Edit the default fallback zipcode in `weatherbug.py` line 14
 2. **NOAA Grid** - Finds the nearest NOAA forecast grid point for your location
 3. **Weather Stations** - Locates up to 5 nearby observation stations
 4. **Live Data** - Fetches latest temperature and conditions every 15 minutes
+5. **Sunrise/Sunset** - Calculates sunrise and sunset times based on your coordinates
 
 All APIs are free and require no authentication! 🎉
 
@@ -146,5 +147,6 @@ MIT License - feel free to use and modify!
 ## Credits
 
 - Weather data: [NOAA National Weather Service](https://www.weather.gov/)
+- Sunrise/Sunset: [Sunrise-Sunset.org API](https://sunrise-sunset.org/api)
 - Geocoding: [OpenStreetMap Nominatim](https://nominatim.openstreetmap.org/)
 - Menubar framework: [rumps](https://github.com/jaredks/rumps)
